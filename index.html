@@ -38,8 +38,24 @@
     -webkit-touch-callout: none;
     font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
-  #view {
+  #stage {
     position: fixed;
+    z-index: 1;
+    overflow: hidden;
+    background: var(--bg);
+    --pad-l: var(--sal);
+    --pad-r: var(--sar);
+    --pad-t: var(--sat);
+    --pad-b: var(--sab);
+  }
+  #stage.turned {
+    --pad-l: var(--sat);
+    --pad-r: var(--sab);
+    --pad-t: var(--sar);
+    --pad-b: var(--sal);
+  }
+  #view {
+    position: absolute;
     top: 0; left: 0;
     z-index: 1;
   }
@@ -55,49 +71,25 @@
     white-space: pre-wrap;
   }
   #err[hidden] { display: none; }
-  #rotate {
+  #hint {
     display: none;
     position: fixed;
-    z-index: 40;
-    top: 0; right: 0; bottom: 0; left: 0;
-    background: #14080c;
+    z-index: 30;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-width: calc(100% - 32px);
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(12, 6, 8, 0.82);
     color: var(--gold);
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    font: 700 13px/1.3 system-ui, sans-serif;
     text-align: center;
-    padding: 28px;
-    gap: 14px;
+    pointer-events: none;
   }
-  #rotate.show { display: flex; }
-  #rotate .phone {
-    width: 46px; height: 78px;
-    border: 3px solid var(--gold);
-    border-radius: 8px;
-    position: relative;
-    animation: tilt 1.6s ease-in-out infinite;
-  }
-  #rotate .phone::after {
-    content: "";
-    position: absolute;
-    left: 16px; right: 16px; bottom: 6px;
-    height: 3px;
-    background: var(--gold);
-    border-radius: 2px;
-  }
-  @keyframes tilt {
-    0%, 30% { transform: rotate(0deg); }
-    70%, 100% { transform: rotate(90deg); }
-  }
-  #rotate h1 {
-    margin: 8px 0 0;
-    font-size: 28px;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-  }
-  #rotate p { margin: 0; font-size: 16px; color: var(--ink); max-width: 280px; }
+  #hint.show { display: block; }
   #crt {
-    position: fixed;
+    position: absolute;
     top: 0; right: 0; bottom: 0; left: 0;
     z-index: 3;
     pointer-events: none;
@@ -117,14 +109,21 @@
     box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.28);
   }
   #crt.off { display: none; }
-  #controls { display: none; }
+  #controls {
+    display: none;
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
   #controls.show { display: block; }
   #deck {
-    position: fixed;
+    position: absolute;
     z-index: 5;
     left: 0; right: 0; bottom: 0;
-    height: calc(72px + var(--sab));
-    padding-bottom: var(--sab);
+    height: calc(72px + var(--pad-b));
+    padding-bottom: var(--pad-b);
+    pointer-events: auto;
     overflow: visible;
     background:
       radial-gradient(circle at 12% 20%, rgba(255, 220, 160, 0.08), transparent 28%),
@@ -148,7 +147,7 @@
   #plaque {
     position: absolute;
     left: 50%;
-    bottom: calc(8px + var(--sab));
+    bottom: calc(8px + var(--pad-b));
     transform: translateX(-50%);
     color: #e6c98a;
     font: 800 11px/1 system-ui, sans-serif;
@@ -158,8 +157,8 @@
   }
   #move {
     position: absolute;
-    left: calc(6px + var(--sal));
-    bottom: calc(4px + var(--sab));
+    left: calc(6px + var(--pad-l));
+    bottom: calc(4px + var(--pad-b));
     width: 176px;
     height: 176px;
     touch-action: none;
@@ -180,8 +179,8 @@
   #move [data-k="down"] { left: 56px; top: 112px; }
   #actions {
     position: absolute;
-    right: calc(10px + var(--sar));
-    bottom: calc(8px + var(--sab));
+    right: calc(10px + var(--pad-r));
+    bottom: calc(8px + var(--pad-b));
     display: grid;
     grid-template-columns: 68px 68px;
     grid-template-rows: 68px 68px;
@@ -247,7 +246,7 @@
   #actions button:focus { outline: none; }
   @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.4); } }
   @media (max-height: 340px) {
-    #deck { height: calc(64px + var(--sab)); }
+    #deck { height: calc(64px + var(--pad-b)); }
     #move { width: 148px; height: 148px; }
     #move button { width: 52px; height: 52px; font-size: 8px; }
     #move [data-k="up"] { left: 48px; top: 0; }
@@ -264,14 +263,9 @@
 </style>
 </head>
 <body>
+<div id="stage">
 <canvas id="view" width="960" height="540" aria-label="Turniej Cieni, gra walki"></canvas>
 <div id="crt" aria-hidden="true"></div>
-<div id="err" hidden></div>
-<div id="rotate" role="dialog" aria-label="Obróć telefon poziomo">
-  <div class="phone" aria-hidden="true"></div>
-  <h1>Obróć telefon poziomo</h1>
-  <p>Walka toczy się w poziomie. Dwa kciuki, pełny ekran.</p>
-</div>
 <div id="controls" aria-hidden="true">
   <div id="deck">
     <div id="move" aria-label="Ruch">
@@ -289,6 +283,9 @@
     </div>
   </div>
 </div>
+</div>
+<div id="hint">Trzymaj telefon bokiem. Gra jest już obrócona.</div>
+<div id="err" hidden></div>
 <noscript><p>Ta gra wymaga JavaScript.</p></noscript>
 <script>
 'use strict';
@@ -302,7 +299,8 @@ const FONT = 'system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
 const canvas = document.getElementById('view');
 const ctx = canvas.getContext('2d');
-const rotateEl = document.getElementById('rotate');
+const stage = document.getElementById('stage');
+const hintEl = document.getElementById('hint');
 const controlsEl = document.getElementById('controls');
 const errEl = document.getElementById('err');
 const specialBtn = document.querySelector('#actions [data-k="special"]');
@@ -1559,12 +1557,7 @@ function sameRematch() {
   beginAnnounce();
 }
 
-function locked() {
-  return document.body.classList.contains('locked');
-}
-
 function update() {
-  if (locked()) return;
   game.t++;
   game.shake *= 0.86;
   if (game.shake < 0.35) game.shake = 0;
@@ -2763,7 +2756,7 @@ function draw() {
     drawFightOverlays(ctx);
   }
 
-  const showControls = (game.state === 'fight' || game.state === 'finish') && !locked();
+  const showControls = game.state === 'fight' || game.state === 'finish';
   controlsEl.classList.toggle('show', showControls);
   controlsEl.setAttribute('aria-hidden', showControls ? 'false' : 'true');
   const crt = document.getElementById('crt');
@@ -2910,29 +2903,71 @@ function menuKey(e) {
   }
 }
 
-function toGame(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
+function clientToStage(clientX, clientY) {
+  if (!view.turned) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
   return {
-    x: (clientX - rect.left - view.ox) / view.scale,
-    y: (clientY - rect.top - view.oy) / view.scale
+    x: clientY - view.stageTop,
+    y: view.stageLeft - clientX
+  };
+}
+
+function toGame(clientX, clientY) {
+  const p = clientToStage(clientX, clientY);
+  return {
+    x: (p.x - view.ox) / view.scale,
+    y: (p.y - view.oy) / view.scale
   };
 }
 
 /* ---------- boot ---------- */
 function readSafe() {
-  const cs = getComputedStyle(document.documentElement);
+  const cs = getComputedStyle(stage);
   const n = (name) => {
     const v = parseFloat(cs.getPropertyValue(name));
     return Number.isFinite(v) ? v : 0;
   };
-  view.safeL = n('--sal');
-  view.safeR = n('--sar');
+  view.safeL = n('--pad-l');
+  view.safeR = n('--pad-r');
+}
+
+let hintOnce = false;
+function maybeHint(turned) {
+  if (!turned) {
+    hintEl.classList.remove('show');
+    return;
+  }
+  if (hintOnce) return;
+  try { if (sessionStorage.getItem('tc-bokiem')) { hintOnce = true; return; } } catch (e) { /* prywatny tryb */ }
+  hintOnce = true;
+  hintEl.classList.add('show');
+  setTimeout(() => {
+    hintEl.classList.remove('show');
+    try { sessionStorage.setItem('tc-bokiem', '1'); } catch (e) { /* prywatny tryb */ }
+  }, 4500);
 }
 
 function resize() {
   const vv = window.visualViewport;
-  const w = vv ? vv.width : window.innerWidth;
-  const h = vv ? vv.height : window.innerHeight;
+  const vw = vv ? vv.width : window.innerWidth;
+  const vh = vv ? vv.height : window.innerHeight;
+  const ox = vv ? vv.offsetLeft : 0;
+  const oy = vv ? vv.offsetTop : 0;
+  const turned = vh > vw;
+  const w = turned ? vh : vw;
+  const h = turned ? vw : vh;
+  view.turned = turned;
+  view.stageLeft = ox + (turned ? vw : 0);
+  view.stageTop = oy;
+  stage.classList.toggle('turned', turned);
+  stage.style.width = w + 'px';
+  stage.style.height = h + 'px';
+  stage.style.left = view.stageLeft + 'px';
+  stage.style.top = view.stageTop + 'px';
+  stage.style.transformOrigin = '0 0';
+  stage.style.transform = turned ? 'rotate(90deg)' : 'none';
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   view.w = w;
   view.h = h;
@@ -2942,22 +2977,12 @@ function resize() {
   view.oy = (h - VH * view.scale) / 2;
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
-  if (vv) {
-    canvas.style.left = (vv.offsetLeft || 0) + 'px';
-    canvas.style.top = (vv.offsetTop || 0) + 'px';
-  }
+  canvas.style.left = '0px';
+  canvas.style.top = '0px';
   canvas.width = Math.max(1, Math.round(w * dpr));
   canvas.height = Math.max(1, Math.round(h * dpr));
   readSafe();
-  checkOrient();
-}
-
-function checkOrient() {
-  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  const portrait = window.innerHeight > window.innerWidth + 30;
-  const show = !!(coarse && portrait);
-  rotateEl.classList.toggle('show', show);
-  document.body.classList.toggle('locked', show);
+  maybeHint(turned);
 }
 
 let lastTouchPointer = 0;
@@ -3166,8 +3191,6 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', resize);
   window.visualViewport.addEventListener('scroll', resize);
 }
-checkOrient();
-window.addEventListener('resize', checkOrient);
 raf = requestAnimationFrame(frame);
 
 window.__TURNIEJ = { game, ROSTER, hurtBox, attackBox };
